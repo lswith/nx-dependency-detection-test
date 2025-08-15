@@ -1,108 +1,157 @@
-# NxTest
+# NX Dependency Detection Test Repository
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+This repository demonstrates how NX detects (and doesn't detect) dependencies between projects in a monorepo.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## TL;DR
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/tutorials/npm-workspaces-tutorial?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+**Just having `project.json` files is NOT enough for NX dependency detection.**
 
-## Run tasks
+- ✅ NX will identify your projects
+- ❌ NX won't automatically detect dependencies between them
+- ❌ `nx affected` won't work properly without explicit configuration
 
-To run tasks with Nx use:
+## Key Findings
 
-```sh
-npx nx <target> <project-name>
+### 1. Project Identification ≠ Dependency Detection
+
+NX identifies projects by finding:
+- `project.json` files
+- `package.json` files
+
+But this only makes them **exist** as projects. It doesn't tell NX how they **relate** to each other.
+
+### 2. What DOESN'T Create NX Dependencies
+
+We tested and confirmed these do NOT create dependencies in NX's graph:
+
+#### ❌ TypeScript Imports Alone
+```typescript
+import { AuthModule } from "my-service-auth";  // Doesn't create NX dependency
+import { AuthModule } from "../libs/auth/src"; // Doesn't create NX dependency
 ```
 
-For example:
-
-```sh
-npx nx build myproject
+#### ❌ TypeScript Project References
+```json
+// tsconfig.json
+{
+  "references": [
+    { "path": "./libs/auth" }  // Doesn't create NX dependency
+  ]
+}
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
-
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Versioning and releasing
-
-To version and release the library use
-
-```
-npx nx release
+#### ❌ TypeScript Path Mappings
+```json
+// tsconfig.base.json
+{
+  "paths": {
+    "my-service-auth": ["packages/my-service/libs/auth/src/index.ts"]
+  }
+}
 ```
 
-Pass `--dry-run` to see what would happen without actually releasing the library.
+### 3. What DOES Create NX Dependencies
 
-[Learn more about Nx release &raquo;](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-To install a new plugin you can use the `nx add` command. Here's an example of adding the React plugin:
-```sh
-npx nx add @nx/react
+#### ✅ Option 1: Package.json Dependencies
+```json
+// packages/my-service/package.json
+{
+  "dependencies": {
+    "my-service-auth": "*"  // Creates NX dependency if auth has package.json
+  }
+}
 ```
 
-Use the plugin's generator to create new projects. For example, to create a new React app or library:
-
-```sh
-# Generate an app
-npx nx g @nx/react:app demo
-
-# Generate a library
-npx nx g @nx/react:lib some-lib
+#### ✅ Option 2: Implicit Dependencies
+```json
+// packages/my-service/project.json
+{
+  "implicitDependencies": ["my-service-auth", "my-service-database"]
+}
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+#### ✅ Option 3: Standard Workspace Libraries
+If you follow NX's standard pattern with libraries at the workspace root and use `@org/lib` naming, dependencies are detected automatically.
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Test Structure
 
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
+```
+packages/
+├── my-service/
+│   ├── project.json           # Main service project
+│   ├── src/
+│   │   └── index.ts          # Imports from internal libs
+│   └── libs/
+│       ├── auth/
+│       │   ├── project.json  # Internal library project
+│       │   └── src/
+│       └── database/
+│           ├── project.json  # Internal library project
+│           └── src/
 ```
 
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+## The Reality Check
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+**For breaking up a monolithic service while keeping files in place:**
 
-### Step 2
+1. **TypeScript-only approach** = Code organization but no NX benefits
+2. **You need explicit configuration** = Choose between:
+   - `implicitDependencies` (manual but simple)
+   - `package.json` dependencies (more standard but requires package files)
+   - Move to standard library structure (most NX-native but requires restructuring)
 
-Use the following command to configure a CI workflow for your workspace:
+## Why This Matters
 
-```sh
-npx nx g ci-workflow
+Without proper dependency detection:
+- `nx affected` doesn't work correctly
+- Build caching misses dependencies
+- Task orchestration fails
+- CI/CD optimizations don't work
+
+## Testing It Yourself
+
+```bash
+# Show all projects (this works with just project.json)
+npx nx show projects
+
+# Check dependency graph (this needs explicit configuration)
+npx nx graph
+
+# Test affected (won't work properly without dependencies)
+echo "// change" >> packages/my-service/libs/auth/src/index.ts
+npx nx show projects --affected
+# Without dependencies: Only shows auth module
+# With dependencies: Shows auth AND my-service
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Common Misconception
 
-## Install Nx Console
+> "Just add project.json and tsconfig.json files to break up a monolith"
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+This is only partially true:
+- ✅ Creates separate projects
+- ✅ Enables TypeScript project references
+- ❌ Doesn't create NX dependency graph
+- ❌ Doesn't enable `nx affected`
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## The Two Separate Systems
 
-## Useful links
+| TypeScript World | NX World |
+|-----------------|----------|
+| tsconfig.json | project.json |
+| `"references": [...]` | `"implicitDependencies": [...]` |
+| Path mappings | Package.json dependencies |
+| `tsc --build` | `nx affected` |
+| Compile-time boundaries | Build orchestration |
 
-Learn more:
+These systems don't talk to each other. You need to configure both.
 
-- [Learn more about this workspace setup](https://nx.dev/getting-started/tutorials/npm-workspaces-tutorial?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Conclusion
 
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+NX's dependency detection is not automatic for non-standard project structures. If you're breaking up a monolith into internal libraries, you must explicitly tell NX about the relationships between projects.
+
+The easiest solution for most cases: Add `implicitDependencies` to your project.json files. It's manual, but it's explicit and works reliably.
+
+---
+
+*This test repository was created to clarify NX's dependency detection behavior, which is often misunderstood in the documentation.*
