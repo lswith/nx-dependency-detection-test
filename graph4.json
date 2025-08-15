@@ -1,0 +1,141 @@
+{
+  "graph": {
+    "nodes": {
+      "my-service-database": {
+        "name": "my-service-database",
+        "type": "lib",
+        "data": {
+          "root": "packages/my-service/libs/database",
+          "name": "my-service-database",
+          "tags": [
+            "npm:public"
+          ],
+          "metadata": {
+            "targetGroups": {},
+            "js": {
+              "packageName": "my-service-database",
+              "packageMain": "src/index.ts",
+              "isInPackageManagerWorkspaces": false
+            }
+          },
+          "targets": {
+            "nx-release-publish": {
+              "executor": "@nx/js:release-publish",
+              "dependsOn": [
+                "^nx-release-publish"
+              ],
+              "options": {},
+              "configurations": {},
+              "parallelism": true
+            },
+            "build": {
+              "executor": "nx:run-commands",
+              "options": {
+                "command": "echo 'Building database module'"
+              },
+              "configurations": {},
+              "parallelism": true
+            }
+          },
+          "sourceRoot": "packages/my-service/libs/database/src",
+          "implicitDependencies": []
+        }
+      },
+      "my-service-auth": {
+        "name": "my-service-auth",
+        "type": "lib",
+        "data": {
+          "root": "packages/my-service/libs/auth",
+          "name": "my-service-auth",
+          "tags": [
+            "npm:public"
+          ],
+          "metadata": {
+            "targetGroups": {},
+            "js": {
+              "packageName": "my-service-auth",
+              "packageMain": "src/index.ts",
+              "isInPackageManagerWorkspaces": false
+            }
+          },
+          "targets": {
+            "nx-release-publish": {
+              "executor": "@nx/js:release-publish",
+              "dependsOn": [
+                "^nx-release-publish"
+              ],
+              "options": {},
+              "configurations": {},
+              "parallelism": true
+            },
+            "build": {
+              "executor": "nx:run-commands",
+              "options": {
+                "command": "echo 'Building auth module'"
+              },
+              "configurations": {},
+              "parallelism": true
+            }
+          },
+          "sourceRoot": "packages/my-service/libs/auth/src",
+          "implicitDependencies": []
+        }
+      },
+      "my-service": {
+        "name": "my-service",
+        "type": "app",
+        "data": {
+          "root": "packages/my-service",
+          "name": "my-service",
+          "tags": [
+            "npm:public"
+          ],
+          "metadata": {
+            "targetGroups": {},
+            "js": {
+              "packageName": "my-service",
+              "isInPackageManagerWorkspaces": true
+            }
+          },
+          "targets": {
+            "nx-release-publish": {
+              "executor": "@nx/js:release-publish",
+              "dependsOn": [
+                "^nx-release-publish"
+              ],
+              "options": {},
+              "configurations": {},
+              "parallelism": true
+            },
+            "build": {
+              "executor": "nx:run-commands",
+              "options": {
+                "command": "echo 'Building my-service'"
+              },
+              "configurations": {},
+              "parallelism": true
+            }
+          },
+          "sourceRoot": "packages/my-service/src",
+          "implicitDependencies": []
+        }
+      }
+    },
+    "dependencies": {
+      "my-service-database": [],
+      "my-service-auth": [],
+      "my-service": [
+        {
+          "source": "my-service",
+          "target": "my-service-auth",
+          "type": "static"
+        },
+        {
+          "source": "my-service",
+          "target": "my-service-database",
+          "type": "static"
+        }
+      ]
+    }
+  }
+}

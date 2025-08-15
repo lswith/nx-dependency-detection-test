@@ -1,0 +1,12 @@
+{
+  "name": "my-service-auth",
+  "sourceRoot": "packages/my-service/libs/auth/src",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "echo 'Building auth module'"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "my-service",
+  "sourceRoot": "packages/my-service/src",
+  "implicitDependencies": ["my-service-auth", "my-service-database"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "echo 'Building my-service'"
+      }
+    }
+  }
+}

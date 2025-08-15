@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "my-service-auth": ["packages/my-service/libs/auth/src/index.ts"],
+      "my-service-database": ["packages/my-service/libs/database/src/index.ts"]
+    }
+  }
+}
